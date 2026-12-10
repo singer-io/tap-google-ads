@@ -269,6 +269,16 @@ def write_bookmark_for_core_streams(state, stream, customer_id, last_pk_fetched)
     singer.write_state(state)
     LOGGER.info("Write state for stream: %s, value: %s", stream, last_pk_fetched)
 
+def flag_selection_constraints_if_field_exclusions(stream_metadata):
+    """Flag streams whose fieldExclusions rules mean not every field can be
+    auto-selected at once"""
+    has_field_exclusions = any(
+        breadcrumb and entry.get("fieldExclusions")
+        for breadcrumb, entry in stream_metadata.items()
+    )
+    if has_field_exclusions:
+        stream_metadata[()]["selection-constraints"] = {"disable-select-all-fields": True}
+
 class BaseStream:  # pylint: disable=too-many-instance-attributes
 
     def __init__(self, fields, google_ads_resource_names, resource_schema, primary_keys, automatic_keys = None, filter_param = None):
@@ -389,6 +399,8 @@ class BaseStream:  # pylint: disable=too-many-instance-attributes
 
                 if props["field_details"]["selectable"]:
                     self.stream_metadata[("properties", field)]["tap-google-ads.api-field-names"].append(full_name)
+
+        flag_selection_constraints_if_field_exclusions(self.stream_metadata)
 
     def transform_keys(self, json_message):
         """This function does a few things with Google's response for sync queries:
@@ -564,6 +576,8 @@ class UserInterestStream(BaseStream):
             if props["field_details"]["selectable"]:
                 self.stream_metadata[("properties", field)]["tap-google-ads.api-field-names"].append(full_name)
 
+        flag_selection_constraints_if_field_exclusions(self.stream_metadata)
+
     def transform_keys(self, json_message):
         """
         This function does a few things with Google's response for sync queries for the user_interest stream:
@@ -671,6 +685,8 @@ class ReportStream(BaseStream):
                 self.stream_metadata[("properties", transformed_field_name)]["tap-google-ads.api-field-names"] = []
 
             self.stream_metadata[("properties", transformed_field_name)]["tap-google-ads.api-field-names"].append(report_field)
+
+        flag_selection_constraints_if_field_exclusions(self.stream_metadata)
 
     def transform_keys(self, json_message):
         transformed_message = {}

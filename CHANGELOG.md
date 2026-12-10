@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.1
+  * Flag streams whose `fieldExclusions` rules mean not every field can be auto-selected at once, via a top-level `selection-constraints: {disable-select-all-fields: true}` metadata entry.
+
 ## v2.1.0
   * Upgrade Google Ads API version from v20 to [v24](https://developers.google.com/google-ads/api/fields/v24/overview) [#106](https://github.com/singer-io/tap-google-ads/pull/106)
   * Upgrade `google-ads` SDK from 27.0.0 to 30.1.0

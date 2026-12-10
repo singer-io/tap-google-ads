@@ -271,9 +271,16 @@ def write_bookmark_for_core_streams(state, stream, customer_id, last_pk_fetched)
 
 def flag_selection_constraints_if_field_exclusions(stream_metadata):
     """Flag streams whose fieldExclusions rules mean not every field can be
-    auto-selected at once"""
+    auto-selected at once. Only counts fields that are actually selectable
+    (inclusion available/automatic) -- a field can carry a non-empty
+    fieldExclusions list while being unsupported or missing inclusion
+    entirely (e.g. BaseStream/UserInterestStream `continue` before setting
+    inclusion on a non-selectable field), and such a field is never
+    actually selected, so it should not trigger the flag."""
     has_field_exclusions = any(
-        breadcrumb and entry.get("fieldExclusions")
+        breadcrumb
+        and entry.get("fieldExclusions")
+        and entry.get("inclusion") in ("available", "automatic")
         for breadcrumb, entry in stream_metadata.items()
     )
     if has_field_exclusions:
